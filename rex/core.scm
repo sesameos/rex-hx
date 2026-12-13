@@ -465,6 +465,14 @@ return { focused = true, block_id = target }")
   "local view, verr = rex.session.view({})
 if not view or verr then error(verr or 'session.view failed', 0) end
 local AGENT_PROCS = { claude = true, codex = true, pi = true, opencode = true, amp = true, aider = true, goose = true, gemini = true }
+-- A Nix makeWrapper wrapper execs the real program as .<name>-wrapped, so the
+-- name is compared without a leading dot and a trailing -wrapped.
+local function agent_name(name)
+  if type(name) ~= 'string' then return nil end
+  local bare = name:gsub('^%.', ''):gsub('%-wrapped$', '')
+  if AGENT_PROCS[bare] then return bare end
+  return nil
+end
 local function find_target()
   local explicit = rex.args.target
   local same_win, other_win = {}, {}
@@ -485,9 +493,7 @@ local function find_target()
               app = rec.effective_app or rec.app or 'agent'
             else
               local proc = rex.block.call('com.superlogical.terminal', 'process', { session_id = view.session_id, block_id = b.block_id })
-              if proc and proc.foreground and AGENT_PROCS[proc.foreground.name] then
-                app = proc.foreground.name
-              end
+              app = proc and proc.foreground and agent_name(proc.foreground.name)
             end
             if app then
               local entry = { block_id = b.block_id, label = b.label or '', app = app }

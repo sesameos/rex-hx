@@ -448,6 +448,28 @@ if scripts_path then
   assert_eq("embedded relay focused agent", state.calls[1].method, "session.focus_block")
   assert_eq("embedded relay focus block", state.calls[1].params.block_id, "block:top_right")
 
+  -- Execute relay script: an agent packaged with a Nix makeWrapper wrapper
+  -- runs as .<name>-wrapped and reports no program_status
+  reset_rex()
+  state.process_by_block["block:top_right"] = {
+    foreground = { name = ".claude-wrapped", pid = 778, cwd = "/work/proj" },
+  }
+  rex.args = {
+    file_path = "/work/proj/src/app.rs",
+    fallback_path = "src/app.rs",
+    start_line = 3,
+    end_line = 3,
+    code = "",
+    lang = "rust",
+    focus = false,
+    target = "",
+  }
+  local wrapres = assert(load(scripts.relay))()
+  assert_eq("embedded relay wrapped agent ok", wrapres.ok, true)
+  assert_eq("embedded relay wrapped agent app", wrapres.app, "claude")
+  assert_eq("embedded relay wrapped agent block", wrapres.block_id, "block:top_right")
+  assert_eq("embedded relay wrapped agent ref", state.writes[1].data, "src/app.rs:3 ")
+
   -- Execute health script
   reset_rex()
   rex.args = {}
