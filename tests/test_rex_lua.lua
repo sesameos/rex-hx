@@ -217,6 +217,14 @@ state.bindings["ctrl+l"]({ session_id = "session:s1", block_id = "block:left" })
 assert_eq("zoom guard prevents focus_direction", #state.calls, 0)
 state.view.windows[1].zoomed_block_id = nil
 
+-- Zoom guard also covers a zoomed tiled block while focus is in a floating
+-- layer: session.view then reports the zoom only as tiled_zoomed_block_id.
+state.calls = {}
+state.view.windows[1].tiled_zoomed_block_id = "block:top_right"
+state.bindings["ctrl+l"]({ session_id = "session:s1", block_id = "block:left" })
+assert_eq("tiled zoom guard prevents focus_direction", #state.calls, 0)
+state.view.windows[1].tiled_zoomed_block_id = nil
+
 -- ps_fallback detects wrapped hx in foreground process group
 reset_rex()
 state.process_by_block["block:left"] = { foreground = { name = "my-wrapper", pid = 500 }, ancestors = {} }
@@ -356,6 +364,21 @@ if scripts_path then
   local fres2 = assert(load(scripts.focus))()
   assert_eq("embedded focus unfocused rejected", fres2.moved, false)
   assert_eq("embedded focus unfocused reason", fres2.reason, "unfocused")
+
+  -- Execute focus, swap and resize scripts with only a tiled zoom -> refused
+  reset_rex()
+  state.view.windows[1].tiled_zoomed_block_id = "block:top_right"
+  rex.args = { direction = "right", wrap = true, prevent_zoom_exit = true }
+  local fres3 = assert(load(scripts.focus))()
+  assert_eq("embedded focus tiled zoom rejected", fres3.moved, false)
+  assert_eq("embedded focus tiled zoom reason", fres3.reason, "zoomed")
+  rex.args = { direction = "right", prevent_zoom_exit = true }
+  local sres2 = assert(load(scripts.swap))()
+  assert_eq("embedded swap tiled zoom reason", sres2.reason, "zoomed")
+  rex.args = { direction = "right", amount = 10, prevent_zoom_exit = true }
+  local rres2 = assert(load(scripts.resize))()
+  assert_eq("embedded resize tiled zoom reason", rres2.reason, "zoomed")
+  assert_eq("embedded tiled zoom made no session calls", #state.calls, 0)
 
   -- Execute swap script
   reset_rex()

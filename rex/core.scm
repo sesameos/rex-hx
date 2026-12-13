@@ -269,7 +269,7 @@ if not view.active_window_id then return { moved = false } end
 for _, win in ipairs(view.windows or {}) do
   if win.window_id == view.active_window_id then
     if win.focused_block_id ~= rex.block_id then return { moved = false, reason = 'unfocused' } end
-    if rex.args.prevent_zoom_exit and win.zoomed_block_id then return { moved = false, reason = 'zoomed' } end
+    if rex.args.prevent_zoom_exit and (win.zoomed_block_id or win.tiled_zoomed_block_id) then return { moved = false, reason = 'zoomed' } end
     local res, ferr = rex.session.focus_direction({ direction = rex.args.direction, wrap = rex.args.wrap == true })
     if not res or ferr then error(ferr or 'focus_direction failed', 0) end
     return { moved = true }
@@ -287,7 +287,7 @@ for _, win in ipairs(view.windows or {}) do
   if win.window_id == view.active_window_id then active = win; break end
 end
 if not active or active.focused_block_id ~= rex.block_id then return { swapped = false, reason = 'unfocused' } end
-if rex.args.prevent_zoom_exit and active.zoomed_block_id then return { swapped = false, reason = 'zoomed' } end
+if rex.args.prevent_zoom_exit and (active.zoomed_block_id or active.tiled_zoomed_block_id) then return { swapped = false, reason = 'zoomed' } end
 local panes, src = nil, nil
 for _, layer in ipairs(active.layers or {}) do
   if layer.layout and layer.state ~= 'minimized' then
@@ -346,7 +346,7 @@ for _, win in ipairs(view.windows or {}) do
   if win.window_id == view.active_window_id then active = win; break end
 end
 if not active or active.focused_block_id ~= rex.block_id then return { resized = false, reason = 'unfocused' } end
-if rex.args.prevent_zoom_exit and active.zoomed_block_id then return { resized = false, reason = 'zoomed' } end
+if rex.args.prevent_zoom_exit and (active.zoomed_block_id or active.tiled_zoomed_block_id) then return { resized = false, reason = 'zoomed' } end
 local axis_map = { left = 'horizontal', right = 'horizontal', up = 'vertical', down = 'vertical' }
 local step_map = { left = -1, right = 1, up = -1, down = 1 }
 local dir = rex.args.direction

@@ -146,6 +146,15 @@ local function active_window(session_id)
   return nil
 end
 
+---Whether a window shows a zoomed block. session.view reports the focused
+---block's zoom as zoomed_block_id and the tiled layer's zoom as
+---tiled_zoomed_block_id, which stays set while focus is in a floating layer.
+---@param window table
+---@return boolean
+function M.window_zoomed(window)
+  return window.zoomed_block_id ~= nil or window.tiled_zoomed_block_id ~= nil
+end
+
 local function source_focused(ctx)
   local window = active_window(ctx and ctx.session_id)
   return window ~= nil and window.focused_block_id == ctx.block_id
@@ -307,7 +316,7 @@ function M.focus_pane(ctx, direction, opts)
   if not window then
     return false
   end
-  if opts.prevent_zoom_exit ~= false and window.zoomed_block_id then
+  if opts.prevent_zoom_exit ~= false and M.window_zoomed(window) then
     return true
   end
   local params = { direction = direction, wrap = opts.wrap ~= false }
@@ -324,7 +333,7 @@ function M.swap_pane(ctx, direction, opts)
   end
   opts = opts or {}
   local window = active_window(ctx and ctx.session_id)
-  if not window or (opts.prevent_zoom_exit ~= false and window.zoomed_block_id) then
+  if not window or (opts.prevent_zoom_exit ~= false and M.window_zoomed(window)) then
     return true
   end
   local block_id = (ctx and ctx.block_id) or window.focused_block_id
@@ -353,7 +362,7 @@ function M.resize_pane(ctx, direction, amount, opts)
   opts = opts or {}
   local step = amount or opts.resize_amount or 5
   local window = active_window(ctx and ctx.session_id)
-  if not window or (opts.prevent_zoom_exit ~= false and window.zoomed_block_id) then
+  if not window or (opts.prevent_zoom_exit ~= false and M.window_zoomed(window)) then
     return true
   end
   local block_id = (ctx and ctx.block_id) or window.focused_block_id
